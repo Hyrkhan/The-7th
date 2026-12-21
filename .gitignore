@@ -1,0 +1,47 @@
+# Unity generated files
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Local version control and editor state
+/.plastic/
+/.vs/
+/.vscode/
+/.idea/
+
+# Unity-generated IDE files
+*.csproj
+*.sln
+*.slnx
+*.unityproj
+*.user
+*.userprefs
+*.suo
+*.tmp
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+sysinfo.txt
+crashlytics-build.properties
+
+# Build output
+/Build/
+/Builds/
+/ExportedObj/
+*.apk
+*.aab
+*.app
+*.unitypackage
+
+# OS files
+.DS_Store*
+Thumbs.db
+Desktop.ini
