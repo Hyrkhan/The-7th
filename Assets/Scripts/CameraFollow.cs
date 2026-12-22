@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// Runs before the parallax scripts so every layer uses this frame's camera position.
+[DefaultExecutionOrder(-100)]
 public class CameraFollow : MonoBehaviour
 {
     [SerializeField] private Transform target;
@@ -15,6 +17,11 @@ public class CameraFollow : MonoBehaviour
         if (target != null)
         {
             lockedY = target.position.y + offset.y;
+
+            // Start in place instead of sliding in from wherever the camera was left in the scene.
+            Vector3 start = target.position + offset;
+            start.y = lockedY;
+            transform.position = start;
         }
     }
 

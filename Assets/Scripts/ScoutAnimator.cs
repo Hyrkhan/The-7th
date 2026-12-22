@@ -10,15 +10,16 @@ public class ScoutAnimator : MonoBehaviour
     [Header("Frames")]
     [SerializeField] private Sprite[] sideIdle;
     [SerializeField] private Sprite[] sideWalk;
+    [SerializeField] private Sprite[] sideRun;
     [SerializeField] private Sprite[] frontIdle;
     [SerializeField] private Sprite[] frontWalk;
     [SerializeField] private Sprite[] backIdle;
     [SerializeField] private Sprite[] backWalk;
 
     [Header("Timing (frames per second)")]
-    [SerializeField, Min(0.1f)] private float idleRate = 4f;
-    [SerializeField, Min(0.1f)] private float walkRate = 7f;
-    [SerializeField, Min(0.1f)] private float runRate = 12f;
+    [SerializeField, Min(0.1f)] private float idleRate = 3f;
+    [SerializeField, Min(0.1f)] private float walkRate = 13f;
+    [SerializeField, Min(0.1f)] private float runRate = 18f;
 
     [Header("Footsteps")]
     [SerializeField] private AudioSource footstepSource;
@@ -40,7 +41,7 @@ public class ScoutAnimator : MonoBehaviour
     private void Update()
     {
         bool moving = movement.IsMoving;
-        Sprite[] frames = FramesFor(movement.Facing, moving);
+        Sprite[] frames = FramesFor(movement.Facing, moving, movement.IsRunning);
         if (frames == null || frames.Length == 0) return;
 
         if (frames != currentFrames)
@@ -55,18 +56,19 @@ public class ScoutAnimator : MonoBehaviour
         spriteRenderer.sprite = frames[frame];
         spriteRenderer.flipX = movement.Facing == ScoutFacing.Left;
 
-        // The feet land on every other walk frame.
-        if (moving && frame != lastFrame && frame % 2 == 0) PlayFootstep();
+        // Each walk or run cycle has two footfalls, a quarter and three quarters of the way through.
+        int half = Mathf.Max(1, frames.Length / 2);
+        if (moving && frame != lastFrame && frame % half == half / 2) PlayFootstep();
         lastFrame = frame;
     }
 
-    private Sprite[] FramesFor(ScoutFacing facing, bool moving)
+    private Sprite[] FramesFor(ScoutFacing facing, bool moving, bool running)
     {
         switch (facing)
         {
             case ScoutFacing.Near: return moving ? frontWalk : frontIdle;
             case ScoutFacing.Far: return moving ? backWalk : backIdle;
-            default: return moving ? sideWalk : sideIdle;
+            default: return running ? sideRun : moving ? sideWalk : sideIdle;
         }
     }
 

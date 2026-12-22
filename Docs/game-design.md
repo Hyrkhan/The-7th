@@ -439,6 +439,10 @@ Possible layers:
 
 Parallax scrolling can move distant layers more slowly than nearby layers. The number of layers should remain manageable and depend on the scene.
 
+**Ambient life (prototype, 2026-12-22):** drifting clouds and mist, light shafts, flowing water, waterfall spray, falling leaves, glowing motes, plants swaying near the camera, and small forest spirits.
+
+The forest spirits are decoration only. They hover in the undergrowth and fade away when the scout comes close. **Open question:** what they are in the world's lore, and whether humans can normally see them.
+
 ### 8.4 Asset production principles
 
 For Unity use, prefer individual game assets over presentation boards or UI mockups:
@@ -558,3 +562,7 @@ Prioritize a complete, beautiful, playable story scene over a large collection o
 - Replaced the flat left/right decision with a shallow depth strip modeled on how *13 Sentinels* plays.
 - Added running, and icon and sound cues for interactions.
 - Prototype art is placeholder; see `Assets/Prototype/CREDITS.md`.
+
+### 2026-12-22 — First visual polish pass
+- Replaced the pixel-art scout with a painted chibi scout that follows 8.2.
+- Added the ambient effects listed in 8.3, including decorative forest spirits whose lore is still open.

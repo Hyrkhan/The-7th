@@ -16,8 +16,8 @@ public class MissionOnePrototype : MonoBehaviour
     [SerializeField] private AudioSource cueSource;
     [SerializeField] private AudioClip focusCue;
     [SerializeField] private AudioClip confirmCue;
-    [SerializeField] private Vector3 tracksIconOffset = new Vector3(0f, 1.65f, 0f);
-    [SerializeField] private Vector3 waterwayIconOffset = new Vector3(0f, 1.8f, 0f);
+    [SerializeField] private Vector3 tracksIconOffset = new Vector3(0f, 1.95f, 0f);
+    [SerializeField] private Vector3 waterwayIconOffset = new Vector3(0f, 2.15f, 0f);
     [SerializeField] private Vector3 sourceIconOffset = new Vector3(0f, 1.9f, 0f);
 
     // Design doc 5.2: yellow is an optional one-time action, blue is required progression.
