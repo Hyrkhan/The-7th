@@ -1,12 +1,17 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+public enum ScoutFacing { Right, Left, Near, Far }
+
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Walkable scene space")]
     [SerializeField, Min(0f)] private float routeMoveSpeed = 4f;
     [SerializeField, Min(0f)] private float depthMoveSpeed = 0.8f;
+    [SerializeField, Min(1f)] private float runMultiplier = 1.8f;
+    [Tooltip("Turn off for scenes where the scout must walk.")]
+    [SerializeField] private bool canRun = true;
     [SerializeField] private Vector2 routeBounds = new Vector2(-17f, 17f);
     [SerializeField, Range(0f, 1f)] private float startingDepth = 0.55f;
 
@@ -24,9 +29,13 @@ public class PlayerMovement : MonoBehaviour
     private Vector2 moveInput;
     private Vector2 routePosition;
     private bool movementEnabled = true;
+    private bool runHeld;
 
     // X is distance along the route. Y is normalized near/far depth, not screen height.
     public Vector2 RoutePosition => routePosition;
+    public ScoutFacing Facing { get; private set; } = ScoutFacing.Right;
+    public bool IsMoving => moveInput != Vector2.zero;
+    public bool IsRunning => IsMoving && runHeld && canRun;
 
     private void Awake()
     {
@@ -60,16 +69,22 @@ public class PlayerMovement : MonoBehaviour
         float depth = (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f)
                     - (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f);
         moveInput = Vector2.ClampMagnitude(new Vector2(horizontal, depth), 1f);
+        runHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+
+        // Side view wins on diagonals; the front and back views are for moving purely in depth.
+        if (horizontal != 0f) Facing = horizontal > 0f ? ScoutFacing.Right : ScoutFacing.Left;
+        else if (depth != 0f) Facing = depth > 0f ? ScoutFacing.Far : ScoutFacing.Near;
     }
 
     private void FixedUpdate()
     {
-        routePosition.x += moveInput.x * routeMoveSpeed * Time.fixedDeltaTime;
-        routePosition.y += moveInput.y * depthMoveSpeed * Time.fixedDeltaTime;
+        float step = (IsRunning ? runMultiplier : 1f) * Time.fixedDeltaTime;
+        routePosition.x += moveInput.x * routeMoveSpeed * step;
+        routePosition.y += moveInput.y * depthMoveSpeed * step;
         routePosition.x = Mathf.Clamp(routePosition.x, routeBounds.x, routeBounds.y);
         routePosition.y = Mathf.Clamp01(routePosition.y);
         ApplyDepthAppearance();
-        body.MovePosition(ProjectedPlayerCenter());
+        body.MovePosition(ProjectedFootPosition());
     }
 
     private void LateUpdate()
@@ -79,16 +94,14 @@ public class PlayerMovement : MonoBehaviour
 
     private void ApplyProjection()
     {
-        transform.position = ProjectedPlayerCenter();
+        transform.position = ProjectedFootPosition();
         ApplyDepthAppearance();
     }
 
-    private Vector3 ProjectedPlayerCenter()
+    // The sprite's pivot is at the feet, so scaling with depth never lifts them off the ground.
+    private Vector3 ProjectedFootPosition()
     {
-        Vector3 foot = Project(routePosition.x, routePosition.y, nearFootY, farFootY);
-        float halfHeight = spriteRenderer != null ? spriteRenderer.sprite.bounds.extents.y * baseScale.y * ScaleAtDepth(routePosition.y) : 0f;
-        foot.y += halfHeight;
-        return foot;
+        return Project(routePosition.x, routePosition.y, nearFootY, farFootY);
     }
 
     private void ApplyDepthAppearance()

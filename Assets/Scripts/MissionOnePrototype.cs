@@ -8,6 +8,21 @@ public class MissionOnePrototype : MonoBehaviour
     [SerializeField] private Transform waterway;
     [SerializeField] private Transform source;
     [SerializeField, Min(0.5f)] private float interactionDistance = 2.2f;
+    [Tooltip("How far in depth the scout can be from a target. 1 is the whole near-to-far strip.")]
+    [SerializeField, Range(0.05f, 1f)] private float interactionDepth = 0.45f;
+
+    [Header("Interaction cue")]
+    [SerializeField] private SpriteRenderer interactIcon;
+    [SerializeField] private AudioSource cueSource;
+    [SerializeField] private AudioClip focusCue;
+    [SerializeField] private AudioClip confirmCue;
+    [SerializeField] private Vector3 tracksIconOffset = new Vector3(0f, 1.65f, 0f);
+    [SerializeField] private Vector3 waterwayIconOffset = new Vector3(0f, 1.8f, 0f);
+    [SerializeField] private Vector3 sourceIconOffset = new Vector3(0f, 1.9f, 0f);
+
+    // Design doc 5.2: yellow is an optional one-time action, blue is required progression.
+    private static readonly Color OptionalColor = new Color(1f, 0.82f, 0.3f);
+    private static readonly Color ProgressColor = new Color(0.36f, 0.68f, 1f);
 
     private PlayerMovement movement;
     private Rigidbody2D playerBody;
@@ -18,9 +33,11 @@ public class MissionOnePrototype : MonoBehaviour
     private bool conversationOpen;
     private int lineIndex;
     private string[] currentLines;
-    private string prompt = "Follow the white grid to the blocked channel.";
+    private string prompt = "Follow the path to the blocked stream.";
     private string objective = "Find out why the stream has dwindled.";
     private ConversationKind pendingConversation;
+    private Transform focus;
+    private Vector3 iconScale = Vector3.one;
 
     private readonly string[] waterwayLines =
     {
@@ -59,6 +76,11 @@ public class MissionOnePrototype : MonoBehaviour
 
         movement = player.GetComponent<PlayerMovement>();
         playerBody = player.GetComponent<Rigidbody2D>();
+        if (interactIcon != null)
+        {
+            iconScale = interactIcon.transform.localScale;
+            interactIcon.enabled = false;
+        }
         UpdatePrompt();
     }
 
@@ -80,33 +102,91 @@ public class MissionOnePrototype : MonoBehaviour
             return;
         }
 
-        bool nearTracks = IsNear(tracks);
-        bool nearWaterway = IsNear(waterway);
-        bool nearSource = IsNear(source);
+        UpdateFocus();
         UpdatePrompt();
 
-        if (!keyboard.eKey.wasPressedThisFrame) return;
+        if (focus == null || !keyboard.eKey.wasPressedThisFrame) return;
 
-        if (nearTracks && !tracksInspected)
+        if (focus == tracks)
             BeginConversation(tracksLines, ConversationKind.Tracks);
-        else if (nearWaterway && waterwayInspected && sourceInspected && !missionReported)
-            BeginConversation(new[] { "The source is still flowing, but the collapse is diverting the water.", "I should report what I found to the elder." }, ConversationKind.Report);
-        else if (nearWaterway && !waterwayInspected)
-            BeginConversation(waterwayLines, ConversationKind.Waterway);
-        else if (nearSource && waterwayInspected && !sourceInspected)
+        else if (focus == source)
             BeginConversation(sourceLines, ConversationKind.Source);
-        else if (nearSource && !waterwayInspected)
-            prompt = "Inspect the blocked waterway first.";
-        else if (nearWaterway && waterwayInspected && !sourceInspected)
-            prompt = "Follow the channel to the waterfall source.";
+        else if (!waterwayInspected)
+            BeginConversation(waterwayLines, ConversationKind.Waterway);
+        else
+            BeginConversation(new[] { "The source is still flowing, but the collapse is diverting the water.", "I should report what I found to the elder." }, ConversationKind.Report);
+    }
+
+    private void LateUpdate()
+    {
+        UpdateIcon();
+    }
+
+    // The closest target with something to do gets the focus, so nearby targets never compete for E.
+    private void UpdateFocus()
+    {
+        Transform next = ClosestAvailable(1f);
+        if (next != null && next != focus) PlayCue(focusCue);
+        focus = next;
+    }
+
+    private Transform ClosestAvailable(float reach)
+    {
+        Transform closest = null;
+        float closestDistance = reach;
+        foreach (Transform target in new[] { tracks, waterway, source })
+        {
+            float distance = InteractionDistanceTo(target);
+            if (distance > closestDistance || !HasAction(target)) continue;
+            closest = target;
+            closestDistance = distance;
+        }
+        return closest;
+    }
+
+    private bool HasAction(Transform target)
+    {
+        if (target == tracks) return !tracksInspected;
+        if (target == source) return waterwayInspected && !sourceInspected;
+        return !waterwayInspected || (sourceInspected && !missionReported);
+    }
+
+    // Bright and bobbing when E will work; small and faded when the scout still has to step closer.
+    private void UpdateIcon()
+    {
+        if (interactIcon == null) return;
+
+        Transform target = conversationOpen ? null : focus != null ? focus : ClosestAvailable(2f);
+        interactIcon.enabled = target != null;
+        if (target == null) return;
+
+        bool ready = target == focus;
+        Color color = target == waterway && waterwayInspected ? ProgressColor : OptionalColor;
+        color.a = ready ? 1f : 0.45f;
+        Vector3 offset = target == tracks ? tracksIconOffset : target == source ? sourceIconOffset : waterwayIconOffset;
+        if (ready) offset.y += Mathf.Sin(Time.time * 4f) * 0.05f;
+
+        interactIcon.color = color;
+        interactIcon.transform.position = target.position + offset;
+        interactIcon.transform.localScale = iconScale * (ready ? 1f : 0.7f);
+    }
+
+    private void PlayCue(AudioClip clip)
+    {
+        if (cueSource != null && clip != null) cueSource.PlayOneShot(clip);
     }
 
     private bool IsNear(Transform target)
     {
-        if (target == null || movement == null) return false;
-        Vector2 targetRoutePosition = movement.RoutePositionFromProjectedPosition(target.position);
-        Vector2 delta = movement.RoutePosition - targetRoutePosition;
-        return Mathf.Pow(delta.x / interactionDistance, 2f) + Mathf.Pow(delta.y / 0.16f, 2f) <= 1f;
+        return InteractionDistanceTo(target) <= 1f;
+    }
+
+    // 1 is the edge of the interaction range, measured as an ellipse along the route and in depth.
+    private float InteractionDistanceTo(Transform target)
+    {
+        if (target == null || movement == null) return float.PositiveInfinity;
+        Vector2 delta = movement.RoutePosition - movement.RoutePositionFromProjectedPosition(target.position);
+        return new Vector2(delta.x / interactionDistance, delta.y / interactionDepth).magnitude;
     }
 
     private void BeginConversation(string[] lines, ConversationKind kind)
@@ -117,6 +197,8 @@ public class MissionOnePrototype : MonoBehaviour
         if (movement != null) movement.SetMovementEnabled(false);
         else if (playerBody != null) playerBody.linearVelocity = Vector2.zero;
         pendingConversation = kind;
+        focus = null;
+        PlayCue(confirmCue);
     }
 
     private void AdvanceConversation()
@@ -154,9 +236,9 @@ public class MissionOnePrototype : MonoBehaviour
     {
         if (conversationOpen || missionReported) return;
 
-        if (IsNear(tracks) && !tracksInspected)
+        if (focus == tracks && !tracksInspected)
             prompt = "E  Inspect the machinery tracks (optional)";
-        else if (IsNear(tracks))
+        else if (focus == null && IsNear(tracks) && !IsNear(waterway))
             prompt = "The tracks show heavy machinery crossed here; its owner is unknown.";
         else if (IsNear(waterway))
             prompt = waterwayInspected && sourceInspected
@@ -173,7 +255,7 @@ public class MissionOnePrototype : MonoBehaviour
         else
             prompt = waterwayInspected
                 ? "Follow the channel to the waterfall source."
-                : "Follow the white grid to the blocked channel.";
+                : "Follow the path to the blocked stream.";
     }
 
     private void OnGUI()
@@ -189,14 +271,7 @@ public class MissionOnePrototype : MonoBehaviour
         GUI.Label(new Rect(36f * scale, 57f * scale, 390f * scale, 52f * scale), "Objective: " + objective, bodyStyle);
 
         DrawPanel(new Rect(18f * scale, Screen.height - 66f * scale, 460f * scale, 48f * scale), new Color(0.04f, 0.08f, 0.09f, 0.74f));
-        GUI.Label(new Rect(34f * scale, Screen.height - 56f * scale, 430f * scale, 30f * scale), "A / D  Route    W / Up  Back / far    S / Down  Forward / near    E  Interact", hintStyle);
-
-        if (tracks != null && IsNear(tracks) && !tracksInspected)
-            DrawMarkerLabel(tracks, "TRACKS  ·  OPTIONAL", scale, new Color(1f, 0.82f, 0.48f));
-        if (waterway != null && IsNear(waterway) && !waterwayInspected)
-            DrawMarkerLabel(waterway, "BLOCKAGE", scale, new Color(0.58f, 0.95f, 0.96f));
-        if (source != null && IsNear(source) && waterwayInspected && !sourceInspected)
-            DrawMarkerLabel(source, "SOURCE", scale, new Color(0.65f, 0.84f, 1f));
+        GUI.Label(new Rect(34f * scale, Screen.height - 56f * scale, 430f * scale, 30f * scale), "WASD / Arrows  Move     Shift  Run     E  Interact", hintStyle);
 
         if (conversationOpen)
         {
@@ -207,7 +282,7 @@ public class MissionOnePrototype : MonoBehaviour
             GUI.Label(new Rect(panel.x + 22f * scale, panel.y + 49f * scale, panel.width - 44f * scale, 78f * scale), currentLines[lineIndex], bodyStyle);
             GUI.Label(new Rect(panel.x + 22f * scale, panel.y + panel.height - 35f * scale, panel.width - 44f * scale, 24f * scale), "Press E to continue", hintStyle);
         }
-        else if ((waterway != null && IsNear(waterway)) || (source != null && IsNear(source)) || missionReported)
+        else if (IsNear(tracks) || IsNear(waterway) || IsNear(source) || missionReported)
         {
             DrawPanel(new Rect(Screen.width - 390f * scale, Screen.height - 112f * scale, 372f * scale, 42f * scale), new Color(0.04f, 0.08f, 0.09f, 0.84f));
             GUI.Label(new Rect(Screen.width - 375f * scale, Screen.height - 105f * scale, 345f * scale, 30f * scale), prompt, hintStyle);
@@ -220,14 +295,6 @@ public class MissionOnePrototype : MonoBehaviour
         GUI.color = color;
         GUI.DrawTexture(rect, Texture2D.whiteTexture);
         GUI.color = old;
-    }
-
-    private void DrawMarkerLabel(Transform marker, string label, float scale, Color color)
-    {
-        Vector3 screen = Camera.main.WorldToScreenPoint(marker.position);
-        Rect rect = new Rect(screen.x - 70f * scale, Screen.height - screen.y - 50f * scale, 140f * scale, 28f * scale);
-        GUIStyle style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(14f * scale), fontStyle = FontStyle.Bold, normal = { textColor = color } };
-        GUI.Label(rect, label, style);
     }
 
     private enum ConversationKind
