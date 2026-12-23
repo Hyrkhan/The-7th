@@ -1,5 +1,7 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class MissionOnePrototype : MonoBehaviour
 {
@@ -20,6 +22,9 @@ public class MissionOnePrototype : MonoBehaviour
     [SerializeField] private Vector3 waterwayIconOffset = new Vector3(0f, 2.15f, 0f);
     [SerializeField] private Vector3 sourceIconOffset = new Vector3(0f, 1.9f, 0f);
 
+    [Header("After the report")]
+    [SerializeField] private string nextScene = "CommandRoom";
+
     // Design doc 5.2: yellow is an optional one-time action, blue is required progression.
     private static readonly Color OptionalColor = new Color(1f, 0.82f, 0.3f);
     private static readonly Color ProgressColor = new Color(0.36f, 0.68f, 1f);
@@ -32,6 +37,7 @@ public class MissionOnePrototype : MonoBehaviour
     private bool missionReported;
     private bool conversationOpen;
     private int lineIndex;
+    private float fade;
     private string[] currentLines;
     private string prompt = "Follow the path to the blocked stream.";
     private string objective = "Find out why the stream has dwindled.";
@@ -50,7 +56,7 @@ public class MissionOnePrototype : MonoBehaviour
     {
         "The waterfall is still flowing.",
         "Water is pooling behind the collapse and diverting away from its old channel.",
-        "The blockage is disrupting the settlement's water supply. I have enough to report."
+        "The collapse is probably why our stream has dwindled. I have enough to report."
     };
 
     private readonly string[] tracksLines =
@@ -62,6 +68,7 @@ public class MissionOnePrototype : MonoBehaviour
 
     private void Start()
     {
+        ScoutRecord.Clear();
         if (player == null) player = FindTransform("Player");
         if (tracks == null) tracks = FindTransform("Tracks");
         if (waterway == null) waterway = FindTransform("Blocked Waterway");
@@ -207,16 +214,18 @@ public class MissionOnePrototype : MonoBehaviour
         if (lineIndex < currentLines.Length) return;
 
         conversationOpen = false;
-        if (movement != null) movement.SetMovementEnabled(true);
+        if (movement != null) movement.SetMovementEnabled(pendingConversation != ConversationKind.Report);
 
         switch (pendingConversation)
         {
             case ConversationKind.Waterway:
                 waterwayInspected = true;
+                ScoutRecord.Add(Finding.Blockage);
                 objective = "Follow the stream right and inspect its source.";
                 break;
             case ConversationKind.Tracks:
                 tracksInspected = true;
+                ScoutRecord.Add(Finding.Tracks);
                 break;
             case ConversationKind.Source:
                 sourceInspected = true;
@@ -224,12 +233,24 @@ public class MissionOnePrototype : MonoBehaviour
                 break;
             case ConversationKind.Report:
                 missionReported = true;
-                objective = "Mission investigation complete.";
-                prompt = "Mission complete. Press Play again to restart.";
+                objective = "Return to the settlement.";
+                prompt = "Heading back to the settlement.";
+                ScoutRecord.FinishMission();
+                StartCoroutine(ReturnToSettlement());
                 break;
         }
 
         UpdatePrompt();
+    }
+
+    private IEnumerator ReturnToSettlement()
+    {
+        while (fade < 1f)
+        {
+            fade = Mathf.MoveTowards(fade, 1f, Time.deltaTime / 0.8f);
+            yield return null;
+        }
+        SceneManager.LoadScene(nextScene);
     }
 
     private void UpdatePrompt()
@@ -287,6 +308,8 @@ public class MissionOnePrototype : MonoBehaviour
             DrawPanel(new Rect(Screen.width - 390f * scale, Screen.height - 112f * scale, 372f * scale, 42f * scale), new Color(0.04f, 0.08f, 0.09f, 0.84f));
             GUI.Label(new Rect(Screen.width - 375f * scale, Screen.height - 105f * scale, 345f * scale, 30f * scale), prompt, hintStyle);
         }
+
+        if (fade > 0f) DrawPanel(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, fade));
     }
 
     private static void DrawPanel(Rect rect, Color color)

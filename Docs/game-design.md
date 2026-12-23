@@ -4,6 +4,8 @@
 >
 > **Status:** Working document — confirmed decisions are distinguished from ideas still under consideration.
 > **Last consolidated:** 2026-12-22
+>
+> **Story and lore are in [story-plan.md](story-plan.md).** If the two disagree, the story plan decides story, characters and lore; this document decides gameplay, interface, scope and technical matters.
 
 ---
 
@@ -22,7 +24,7 @@ The intended atmosphere includes:
 
 ### 1.2 Creative references
 
-- *No Game No Life: Zero* is a broad tonal reference for large-scale species conflict, desperation, and tragic stakes.
+- *No Game No Life: Zero* is the main inspiration for the premise: a war among powerful races, humanity's struggle, and unnoticed humans who still affect the war. This is credited openly.
 - *13 Sentinels: Aegis Rim* is a reference for story presentation, interactive scenes, layered revelations, and the way information from different scenes changes the player's understanding.
 - These are references only. Do not copy their characters, names, plot, scenes, distinctive designs, or protected assets.
 
@@ -32,7 +34,8 @@ The intended atmosphere includes:
 2. **Knowledge matters:** The player must distinguish what was directly observed, what is inferred, and what is confirmed.
 3. **Choices have context:** Evidence does not automatically persuade people. Trust, timing, interests, and credibility matter.
 4. **Fixed events, variable circumstances:** Major story events can remain fixed while player choices affect relationships, preparedness, timing, information, and outcomes.
-5. **Manageable scope:** Prefer systems that can be built and polished by a small or solo developer.
+5. **Outside the war:** Humans are not competitors in the war. They go unnoticed, and change its course through information and influence. Knowledge is their only power, so the map and reports are central.
+6. **Manageable scope:** Prefer systems that can be built and polished by a small or solo developer.
 
 ### 1.4 Explicit exclusions from the core gameplay
 
@@ -92,7 +95,11 @@ This symbolism is a strong candidate for the game's central mystery and title. T
 - The protagonist gradually opens possibilities that the elder may be too cautious or exhausted to pursue.
 - The elder should not automatically accept or reject a report as a whole. They can believe observations while questioning an interpretation or recommendation.
 
+**The scout leader** is the protagonist's mentor and father figure. He lost a leg, is close to retiring, and mostly stays in the Command Room. In reports, the elder focuses on survival and water; the scout leader focuses on threats and intelligence.
+
 ### 2.4 Species
+
+Realms, Gods and royal lines are in section 4 of the story plan.
 
 The world currently includes six God-created races and humanity as the seventh. The following descriptions are working lore, not all final.
 
@@ -195,6 +202,8 @@ Possible approaches include:
 
 A lie is a deliberate consequential choice. Uncertainty or a cautious interpretation is not a lie.
 
+**Mission One flow (confirmed 2026-12-22):** the player chooses what to tell the elder and scout leader, the screen fades to black, then both react in the Command Room. The report is not repeated as a recap.
+
 The elder's response depends on the evidence, confidence, credibility, and the elder's own interests—not a simple good/bad score.
 
 ---
@@ -241,9 +250,21 @@ Base interactions also use the color system:
 - Blue: required progression.
 - Red: lasting choices.
 
-### 5.4 War map
+The **Command Room** is the hub's main room. It is where the player reports, talks with the elder and scout leader, and uses the map.
 
-The base includes a map showing factions, known locations, and reported movements.
+### 5.4 War map and journal
+
+The Command Room has a map showing factions, known locations, and reported movements.
+
+**First version (confirmed 2026-12-22):**
+- A simple, flat, illustrated map of the local region around the settlement, not the whole world.
+- Each race has its own color and emblem. The six emblems form a legend.
+- Dwarven and Beastmen markers appear only if evidence of them was found and reported.
+- A marker shows known presence or activity, not exact positions or full territory.
+- Selecting an emblem, territory or marker opens that race's single journal entry, which holds both general information and recent intelligence.
+- Each piece of intelligence is marked **seen**, **guessed** or **confirmed**, with its source.
+- A step-by-step tutorial introduces it. Each popup waits for the player to do the action.
+- Reports from other scouts can also add to the map. They can be late, vague or wrong.
 
 The map represents the war as humans understand it, not an omniscient view.
 
@@ -286,7 +307,7 @@ The scout is not tasked with repairing the waterway.
 
 The waterway is the mission's main objective.
 
-After investigating the blockage and learning that debris is obstructing the stream:
+After investigating **both** the blockage and the waterfall/source (confirmed 2026-12-22):
 - A blue **“Return to report”** action becomes available at the waterway interactable.
 - A white **“Explore more”** action allows the player to leave the waterway and inspect optional points of interest.
 - If the player explores elsewhere, the blue return action remains available when they return to the waterway.
@@ -335,8 +356,8 @@ The camp approach is marked red in the current draft because it can end the miss
 | Inspect heavy tracks | Yellow | Reach tracks | Record an observation; source remains uncertain unless corroborated |
 | Inspect waterway / blockage | Yellow | Reach waterway | Investigate reduced flow and discover debris obstructing the stream |
 | Investigate waterfall/source | Yellow | Reach source | Establish whether water is still flowing at the source |
-| Return to report | Blue | Waterway investigation completed; action used at waterway interactable | Advance to report |
-| Explore more | White | Waterway investigation completed | Leave the waterway and continue optional exploration |
+| Return to report | Blue | Waterway and source investigated; action used at waterway interactable | Advance to report |
+| Explore more | White | Waterway and source investigated | Leave the waterway and continue optional exploration |
 | Inspect vantage point | Yellow | Reach vantage point | Observe Dwarven convoy; record only what is directly visible |
 | Inspect ridge path | Yellow | Reach ridge | Reveal concealed trail and unlock camp route |
 | Follow trail to Beastmen camp | Red in current draft | Ridge clue inspected | Detection, attack, forced retreat, early mission end |
@@ -371,7 +392,7 @@ The camp approach is marked red in the current draft because it can end the miss
 
 1. **Return to the cave:** A short transition shows the scout returning. If the Beastmen encounter happened, the return is abrupt and the scout is visibly shaken or injured; otherwise, the return is routine.
 2. **Explore the base:** Optional white and yellow interactions with a few residents and familiar locations. Keep the first visit limited.
-3. **Report to the elder:** The player presents what they observed, what they infer, and what remains uncertain.
+3. **Report in the Command Room:** The player chooses what to tell the elder and scout leader, the screen fades, then they react (4.1).
 4. **Review the war map:** Confirmed findings are added. The elder may share a report from another source, giving the player new context.
 5. **Discuss implications:** The elder and scout may interpret information differently.
 6. **Choose how to proceed:** A blue action closes the report and advances the story. Any red decision must have a genuine lasting consequence.
@@ -532,6 +553,12 @@ Prioritize a complete, beautiful, playable story scene over a large collection o
 ---
 
 ## 11. Change Log
+
+### 2026-12-22 — Story plan added
+- Added `Docs/story-plan.md` as the source for story, characters and lore.
+- Added the scout leader and the Command Room.
+- Confirmed that the waterfall must be checked before reporting, the Mission One report flow, and the first version of the map and journal.
+- Added the "outside the war" pillar and the open credit to *No Game No Life: Zero*.
 
 ### 2026-12-07 — Initial design notes
 - Established the story-first fantasy adventure direction.
